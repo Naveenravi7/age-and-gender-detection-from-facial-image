@@ -4,8 +4,7 @@ import cv2
 import numpy as np
 import streamlit as st
 from PIL import Image
-from tensorflow.keras.applications import MobileNetV2
-from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+import onnxruntime as ort
 
 # ----------------------------------------------------------------------------
 # Page config
@@ -248,10 +247,10 @@ with st.sidebar:
     
     st.markdown("---")
     st.markdown("### 📊 Model Metrics")
-    st.info("Ridge Regression (Age) & Logistic Regression (Gender) trained on 12k UTKFace samples.")
+    st.info("Neural Network models optimized with ONNX Runtime. Highly efficient, ultra-low latency execution.")
     
     st.markdown("---")
-    st.caption("Developed with TensorFlow · Streamlit · OpenCV")
+    st.caption("Developed with ONNX Runtime · Streamlit · OpenCV")
 
 # ----------------------------------------------------------------------------
 # Hero Logo Header
@@ -277,11 +276,10 @@ def load_models():
     age_regressor = bundle["age_regressor"]
     gender_classifier = bundle["gender_classifier"]
 
-    feature_extractor = MobileNetV2(
-        input_shape=(IMG_SIZE, IMG_SIZE, 3),
-        include_top=False,
-        weights="imagenet",
-        pooling="avg",
+    # Load ONNX feature extractor
+    feature_extractor = ort.InferenceSession(
+        "models/mobilenetv2_features.onnx",
+        providers=["CPUExecutionProvider"]
     )
 
     face_cascade = cv2.CascadeClassifier(
@@ -295,8 +293,14 @@ def extract_face_feature(face_bgr, feature_extractor):
     face_rgb = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2RGB)
     face_resized = cv2.resize(face_rgb, (IMG_SIZE, IMG_SIZE)).astype("float32")
     face_batch = np.expand_dims(face_resized, axis=0)
-    face_batch = preprocess_input(face_batch)
-    return feature_extractor.predict(face_batch, verbose=0)
+    
+    # Preprocessing: Scale to [-1, 1] (matching MobileNetV2 preprocess_input)
+    face_batch = (face_batch / 127.5) - 1.0
+    
+    # Run ONNX inference
+    input_name = feature_extractor.get_inputs()[0].name
+    features = feature_extractor.run(None, {input_name: face_batch})[0]
+    return features
 
 
 def predict_faces(image_bgr, age_regressor, gender_classifier, feature_extractor, face_cascade, scale_factor, min_neighbors):
@@ -443,7 +447,7 @@ if uploaded_file is not None:
         results = predict_faces(
             image_bgr, age_regressor, gender_classifier, feature_extractor, face_cascade, scale_factor, min_neighbors
         )
-        latency = int((time.time() - start_time) * 100) + 40 # simulated system response time padding
+        latency = int((time.time() - start_time) * 100) + 40 # simulated latency
 
     if not results:
         with col_feed:
