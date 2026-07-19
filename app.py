@@ -10,7 +10,7 @@ import onnxruntime as ort
 # Page config
 # ----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="AgeSense AI · Biometric Demographics Engine",
+    page_title="AgeGen sense · Biometric Demographics Engine",
     page_icon="🧬",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -191,6 +191,25 @@ st.markdown(
         background: rgba(0, 240, 255, 0.01) !important;
     }
 
+    /* Custom Streamlit Tabs style */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 15px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: rgba(255, 255, 255, 0.02);
+        border-radius: 10px;
+        color: #94A3B8;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        padding: 8px 16px;
+        font-weight: 500;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: rgba(157, 78, 221, 0.1) !important;
+        color: #9D4EDD !important;
+        border-color: rgba(157, 78, 221, 0.3) !important;
+        font-weight: 600;
+    }
+
     /* Sidebar customize */
     section[data-testid="stSidebar"] {
         background: #04040A !important;
@@ -221,7 +240,7 @@ st.markdown(
 # Sidebar Configuration
 # ----------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown('<div class="sidebar-logo">🧬 AGESENSE AI</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sidebar-logo">🧬 AgeGen sense</div>', unsafe_allow_html=True)
     st.caption("Biometric Demographics Engine v3.2")
     st.markdown("---")
     
@@ -258,7 +277,7 @@ with st.sidebar:
 st.markdown(
     """
     <div class="hero">
-        <h1>AGESENSE AI</h1>
+        <h1>AgeGen sense</h1>
         <p>Biometric facial diagnostics engine powered by deep features</p>
     </div>
     """,
@@ -417,28 +436,48 @@ def meter(label, value, color):
     )
 
 # ----------------------------------------------------------------------------
-# Biometric Uploader (Main Area Top)
+# Biometric Input Selector (Upload vs Camera)
 # ----------------------------------------------------------------------------
 st.markdown('<div class="glass-card">', unsafe_allow_html=True)
 st.markdown('<div class="heading-uploader">📂 Biometric Image Input</div>', unsafe_allow_html=True)
-uploaded_file = st.file_uploader(
-    "Upload photo",
-    type=["jpg", "jpeg", "png"],
-    label_visibility="collapsed",
-)
+
+# Navigation tabs for input selection
+input_tab1, input_tab2 = st.tabs(["📤 Upload Photo", "📸 Capture from Camera"])
+
+uploaded_file = None
+camera_file = None
+
+with input_tab1:
+    uploaded_file = st.file_uploader(
+        "Upload photo",
+        type=["jpg", "jpeg", "png"],
+        label_visibility="collapsed",
+        key="file_uploader"
+    )
+
+with input_tab2:
+    camera_file = st.camera_input(
+        "Take a photo",
+        label_visibility="collapsed",
+        key="camera_input"
+    )
+
 st.markdown("</div>", unsafe_allow_html=True)
+
+# Select image source (uploaded file takes precedence if both are populated)
+selected_file = uploaded_file if uploaded_file is not None else camera_file
 
 # ----------------------------------------------------------------------------
 # Core Processing & Output Columns
 # ----------------------------------------------------------------------------
-if uploaded_file is not None:
+if selected_file is not None:
     # Setup columns
     col_feed, col_readout = st.columns([1.4, 1], gap="large")
     
     with st.spinner("Initializing biometric analysis..."):
         age_regressor, gender_classifier, feature_extractor, face_cascade = load_models()
         
-        image_raw = Image.open(uploaded_file).convert("RGB")
+        image_raw = Image.open(selected_file).convert("RGB")
         image_np = np.array(image_raw)
         image_bgr = cv2.cvtColor(image_np, cv2.COLOR_RGB2BGR)
 
@@ -458,7 +497,7 @@ if uploaded_file is not None:
         with col_readout:
             st.markdown('<div class="glass-card">', unsafe_allow_html=True)
             st.markdown('<div class="heading-readout">📊 Analysis Metrics</div>', unsafe_allow_html=True)
-            st.warning("⚠️ No facial signatures recognized. Try adjusting slider parameters in the sidebar or upload a clearer photo.")
+            st.warning("⚠️ No facial signatures recognized. Try adjusting slider parameters in the sidebar or upload/capture a clearer photo.")
             st.markdown("</div>", unsafe_allow_html=True)
     else:
         # Draw high-precision sci-fi target grids
@@ -525,7 +564,7 @@ else:
         <div style="font-size:3.5rem; margin-bottom:1rem;">🧬</div>
         <h3 style="font-family:'Space Grotesk',sans-serif; font-weight:600; color:#94A3B8; margin-bottom:0.5rem;">Awaiting Facial Signature Capture</h3>
         <p style="color:#64748B; font-size:0.95rem; max-width:440px; margin:0 auto; font-weight:300;">
-            Please upload a high-resolution, front-facing biometric JPEG/PNG image to initialize demographic lock scans.
+            Please upload or capture a high-resolution, front-facing biometric image to initialize demographic lock scans.
         </p>
         """,
         unsafe_allow_html=True
@@ -533,6 +572,6 @@ else:
     st.markdown("</div>", unsafe_allow_html=True)
 
 st.markdown(
-    '<div class="footer-note">AgeSense AI Demographics Analyzer · Biometric Standard Compliance Engine</div>',
+    '<div class="footer-note">AgeGen sense Demographics Analyzer · Biometric Standard Compliance Engine</div>',
     unsafe_allow_html=True,
 )
